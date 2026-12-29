@@ -63,6 +63,7 @@ def tap(mod, key):
 
 
 class Job(QObject):
+    status = Signal(str)
     progress = Signal(str)
     result = Signal(str, str)
 
@@ -73,7 +74,12 @@ class Job(QObject):
 
     def run(self):
         try:
-            text = e.stream(self.data, self.stop, self.progress.emit)
+            args = (self.data, self.stop, self.progress.emit)
+            text = (
+                e.stream(*args, self.status.emit)
+                if self.data.get("_model") == "豆包工作模式"
+                else e.stream(*args)
+            )
             if not self.stop.is_set():
                 self.result.emit(text or "", "")
         except Exception as ex:

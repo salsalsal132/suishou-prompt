@@ -91,7 +91,7 @@ class Orb(QPushButton):
 class Studio(Workspace, QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("随手提示 3.1  ·  提示词工作台")
+        self.setWindowTitle("随手提示 3.2  ·  提示词工作台")
         self.resize(
             1140,
             min(864, QApplication.primaryScreen().availableGeometry().height() - 56),
@@ -147,10 +147,12 @@ class Studio(Workspace, QWidget):
         main.addLayout(right, 1)
         bar = line(right)
         label(bar, "提示词工作台", "title")
-        label(bar, "   3.1", "badge")
+        label(bar, "   3.2", "badge")
         bar.addStretch()
         label(bar, "生成模型", "muted")
-        self.model = combo(bar, ["Codex 默认", "DeepSeek API", "豆包 API"] + models)
+        self.model = combo(
+            bar, ["Codex 默认", "豆包工作模式", "DeepSeek API", "豆包 API"] + models
+        )
         self.model.setCurrentText(self.opts.get("model", "Codex 默认"))
         self.model.currentTextChanged.connect(self.set_model)
         self.api_btn = btn(bar, "API 设置", self.api_settings, "soft")
@@ -339,7 +341,7 @@ class Studio(Workspace, QWidget):
             self.open()
             if not text.strip():
                 return self.note("未获取选中文字，可手动粘贴。")
-            if self.opts["instant"]:
+            if self.opts["instant"] and self.model_id() != "豆包工作模式":
                 self.new()
                 self.set_origin(origin, text)
                 self.src.setPlainText(text)
@@ -745,9 +747,15 @@ class Studio(Workspace, QWidget):
             else "正在连接所选服务，生成中可随时停止…"
         )
         self.job = Job(data)
+        self.job.status.connect(self.job_status, Qt.QueuedConnection)
         self.job.progress.connect(self.progress, Qt.QueuedConnection)
         self.job.result.connect(self.result, Qt.QueuedConnection)
         threading.Thread(target=self.job.run, daemon=True).start()
+
+    @Slot(str)
+    def job_status(self, s):
+        if self.job and self.sender() == self.job:
+            self.note(s)
 
     @Slot(str)
     def progress(self, text):
@@ -765,6 +773,8 @@ class Studio(Workspace, QWidget):
     def result(self, text, error):
         if not self.job or self.sender() != self.job:
             return
+        if self.job.data.get("_model") == "豆包工作模式":
+            self.open()
         mode = self.job.data["mode"]
         self.job = None
         self.lock(False)
@@ -844,6 +854,10 @@ def main():
         import ssl
 
         ssl.create_default_context()
+        import doubao_desktop
+
+        if not doubao_desktop.client():
+            sys.exit(2)
 
         global store
         with tempfile.TemporaryDirectory() as folder:
@@ -859,6 +873,21 @@ def main():
                 ok = ok and w.model_id()[0] == service
             w.finish()
             sys.exit(0 if ok else 1)
+    if "--demo" in sys.argv:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            store = pathlib.Path(folder) / "demo.json"
+            w = Studio()
+            w.setWindowTitle("随手提示 3.2 · 临时演示")
+            w.model.setCurrentText("豆包工作模式")
+            w.src.setPlainText(
+                "请把这句话改成一条清晰简短的提示词：周末想带爸妈去杭州玩两天，从上海坐高铁出发，想看西湖，走半小时需要休息。"
+            )
+            app.aboutToQuit.connect(w.finish)
+            w.open()
+            app.exec()
+            return
     name = "SuishouPrompt_v2_" + os.environ.get("USERNAME", "local")
     sock = QLocalSocket()
     sock.connectToServer(name)

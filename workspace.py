@@ -74,6 +74,10 @@ class Workspace:
         return self.projects[self.active]
 
     def set_model(self, name):
+        if name == "豆包工作模式":
+            self.note(
+                "将使用剪贴板和已登录的豆包工作页。发送期间请勿切换窗口，勿输入敏感内容。"
+            )
         self.opts["model"] = name
         self.save()
 
@@ -402,6 +406,10 @@ class Workspace:
             self.save()
 
     def compare(self):
+        if self.model_id() == "豆包工作模式":
+            return self.note(
+                "豆包桌面一次只处理一个工作任务，双路对比请选用 API 或 Codex。"
+            )
         a = self.src.toPlainText().strip()
         z = self.out.toPlainText().strip()
         if not a or not z:

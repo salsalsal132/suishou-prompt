@@ -45,7 +45,7 @@ w.feedback()
 s.QTimer.singleShot(50, lambda: click("确认并追加到项目"))
 w.learn()
 assert w.project()["default"] == "详细"
-w.model.setCurrentIndex(1)
+w.model.setCurrentText("Codex 默认")
 w.src.setPlainText("简述卷积。")
 w.out.setPlainText("用一句话说明卷积，举一个图像例子。")
 

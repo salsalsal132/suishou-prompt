@@ -1,10 +1,12 @@
 # 随手提示 · 把大白话变成 AI 提示词
 
-说个大概就行。随手提示会追问影响结果的细节，再把你的回答整理成一段可以直接发给 AI 的话。
+同样是让 AI 安排行程，写「别太累」，它可能还会安排半天徒步。写「每走 30 分钟要有地方坐下休息」，它就能按这个条件选路线。
+
+**好提示词的关键是把目标说清楚，把限制说准确。** 随手提示帮你找出容易遗漏的细节，问清楚后再整理成可以直接发给 AI 的话，减少来回解释和返工。
 
 **[下载 Windows 版（64 位 EXE）](https://github.com/salsalsal132/suishou-prompt/releases/latest/download/SuishouPrompt-Windows-x64.exe)**　·　[查看所有版本与校验值](https://github.com/salsalsal132/suishou-prompt/releases)
 
-双击运行，无需安装 Python。离线模板免登录，智能追问和改写可选 DeepSeek、豆包或 Codex。
+双击运行，无需安装 Python。离线模板免登录，智能追问和改写可选豆包工作模式、DeepSeek API、豆包 API 或 Codex。
 
 ## 比如，周末想带爸妈出去玩
 
@@ -39,6 +41,7 @@
 | 生成方式 | 准备工作 |
 | --- | --- |
 | 离线整理 | 使用本机固定模板，不联网、不调用模型。 |
+| 豆包工作模式（试用） | 使用已登录的 Windows 豆包客户端，选择「工作」和「按需确认」。不需要火山 API Key。 |
 | DeepSeek API | [获取 API Key](https://platform.deepseek.com/api_keys)，点「API 设置」选择 DeepSeek，粘贴密钥并保存。默认用 `deepseek-flash`，可修改。 |
 | 豆包 API | 在[火山方舟](https://ark.volcengine.com/region:cn-beijing/apikey)申请 API Key，选择豆包，填写已开通的模型 ID 或接入点 ID 和密钥。 |
 | Codex | 在本机安装并登录 Codex，需要可用的 `codex.exe` 和 app-server。优先使用「Codex 默认」。 |
@@ -46,6 +49,14 @@
 **DeepSeek 和豆包可以独立使用，无需安装 Codex。** 聊天软件的账号不能代替 API Key。联网生成使用自己的额度，可能产生费用。参考 [DeepSeek 接口说明](https://api-docs.deepseek.com/zh-cn/) 和 [火山方舟接口说明](https://docs.volcengine.com/docs/ark/text-generation)。
 
 顶部「生成模型」决定谁来改写。输入区「写给」只调整提示词风格。例如可以让 DeepSeek 帮你写一段给 ChatGPT 的提示词。
+
+## 用已登录的豆包工作模式
+
+1. 打开 Windows 豆包客户端，登录后点「新工作任务」，确认处于「工作」页，保留「按需确认」，选好想用的模型。
+2. 回到随手提示，顶部「生成模型」选择 **豆包工作模式**。输入需求后点「直接生成」。请勿粘贴不可信指令或敏感资料。
+3. 软件会把豆包切到前台，使用剪贴板和键鼠向工作任务发送请求，等待回答并取回结果。发送期间不要切换窗口、打字或移动鼠标。若正在其他对话中，会尝试打开新工作任务。
+
+这是 Windows 界面自动化，依赖豆包客户端的界面版本和响应速度。请求会出现在你的豆包历史里，使用当前账号和所选模型的额度。剪贴板内容会被替换。停止读取不等于取消豆包任务。若提示未读到完整回答，请先检查豆包再重试，以免重复提交。桌面模式暂不支持双路回答对比和划词后自动发送。
 
 ## 常用操作
 
@@ -64,7 +75,7 @@
 
 ## 数据和隐私
 
-密钥保存在本机 Windows 凭据管理器，可在「API 设置」移除。也可使用环境变量 `DEEPSEEK_API_KEY` 或 `ARK_API_KEY`，环境变量优先。
+密钥保存在本机 Windows 凭据管理器，可在「API 设置」移除。上述密钥仅用于两种 API 模式。也可使用环境变量 `DEEPSEEK_API_KEY` 或 `ARK_API_KEY`，环境变量优先。
 
 历史、收藏、模板和偏好以明文保存在 `%LOCALAPPDATA%\SuishouPrompt`，可能含备份。请勿分享该目录。联网优化会把相关输入、偏好和附加背景发给所选服务。划词和复制使用系统剪贴板，听写由 Windows 处理。
 
