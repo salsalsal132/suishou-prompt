@@ -78,7 +78,15 @@ class Workspace:
         self.save()
 
     def model_id(self):
-        return self.model.currentText() if self.model.currentIndex() else ""
+        import providers
+
+        name = self.model.currentText()
+        if name in providers.services:
+            return (
+                name,
+                self.opts.get("api_models", {}).get(name, providers.services[name][1]),
+            )
+        return name if self.model.currentIndex() else ""
 
     def project_bar(self, b):
         r = line(b)
@@ -125,7 +133,7 @@ class Workspace:
         btn(r, "＋ 新建项目", create, "soft")
         textlabel(
             b,
-            "这里的资料和已确认偏好会随本项目的优化请求发给 Codex。切换项目会清空当前编辑区，请先收藏要保留的结果。",
+            "这里的资料和已确认偏好会随本项目的优化请求发给所选服务。切换项目会清空当前编辑区，请先收藏要保留的结果。",
         )
         memory = editor(
             b, "项目背景、常用资料、工作要求…", self.project().get("memory", "")
@@ -334,7 +342,7 @@ class Workspace:
         history.setReadOnly(True)
         textlabel(
             b,
-            "只将上方最近 30 条反馈发给所选 Codex 模型。可直接编辑下方建议，确认后才会写入项目。",
+            "只将上方最近 30 条反馈发给所选模型。可直接编辑下方建议，确认后才会写入项目。",
         )
         draft = editor(b, "可填写偏好，或用 AI 提炼建议")
         r = line(b)
@@ -482,7 +490,9 @@ class Workspace:
 
     def return_ready(self):
         return bool(
-            self.origin and not self.returning and not self.job
+            self.origin
+            and not self.returning
+            and not self.job
             and self.origin_source == self.src.toPlainText()
             and self.out.toPlainText().strip()
         )
@@ -571,3 +581,96 @@ class Workspace:
             QTimer.singleShot(250, apply)
 
         QTimer.singleShot(220, verify)
+
+    def api_settings(self):
+        import providers as api
+
+        d, b = dialog(self, "API 设置", 610, 455)
+        textlabel(
+            b,
+            "选择服务并填写自己的 API Key。网页聊天账号不能直接代替密钥，调用可能产生费用。保存后自动切换到该服务。",
+        )
+        sel = combo(b, api.services)
+        if self.model.currentText() in api.services:
+            sel.setCurrentText(self.model.currentText())
+        label(b, "模型 ID（豆包也可用火山方舟接入点 ID）", "head")
+        model = add(b, QLineEdit())
+        r = line(b)
+        label(r, "API Key", "head")
+        r.addStretch()
+        btn(
+            r,
+            "打开官方密钥页面 ↗",
+            lambda: QDesktopServices.openUrl(QUrl(api.services[sel.currentText()][3])),
+            "soft",
+        )
+        secret = add(b, QLineEdit())
+        secret.setEchoMode(QLineEdit.Password)
+        info = textlabel(b, "")
+        textlabel(
+            b,
+            "密钥存入 Windows 凭据管理器，不随项目保存。环境变量优先。切换服务时请重新核对模型 ID。",
+        )
+
+        def refresh():
+            name = sel.currentText()
+            model.setText(
+                self.opts.get("api_models", {}).get(name, api.services[name][1])
+            )
+            secret.clear()
+            secret.setPlaceholderText("留空沿用现有密钥")
+            try:
+                info.setText(
+                    "使用环境变量 " + api.services[name][2]
+                    if os.getenv(api.services[name][2], "").strip()
+                    else ("已在本机保存" if api.key(name) else "尚未配置")
+                )
+            except api.ProviderError as ex:
+                info.setText(str(ex))
+
+        def forget():
+            if (
+                QMessageBox.question(
+                    d, "移除密钥", "仅移除此服务在 Windows 凭据管理器中的密钥？"
+                )
+                != QMessageBox.Yes
+            ):
+                return
+            try:
+                api.credential(sel.currentText(), "delete")
+            except api.ProviderError as ex:
+                return info.setText(str(ex))
+            refresh()
+
+        def apply():
+            name = sel.currentText()
+            value = secret.text().strip()
+            mid = model.text().strip()
+            if not re.fullmatch(r"[a-zA-Z0-9._-]{1,120}", mid) or mid.startswith("sk-"):
+                return info.setText("请检查模型 ID，密钥应填写在下方。")
+            try:
+                if value:
+                    if (
+                        not value.isascii()
+                        or any(t.isspace() for t in value)
+                        or len(value) > 1000
+                    ):
+                        return info.setText("请检查密钥格式。")
+                    api.credential(name, "write", value)
+                if not api.key(name):
+                    return info.setText("请先填写密钥。")
+            except api.ProviderError as ex:
+                return info.setText(str(ex))
+            self.opts.setdefault("api_models", {})[name] = mid
+            self.model.setCurrentText(name)
+            self.save()
+            d.accept()
+
+        sel.currentIndexChanged.connect(refresh)
+        refresh()
+        r = line(b)
+        btn(r, "移除本机密钥", forget, "sub")
+        r.addStretch()
+        btn(r, "取消", d.reject)
+        btn(r, "保存并使用", apply, "go")
+        d.exec()

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import *
 from PySide6.QtGui import *
 from PySide6.QtNetwork import QLocalSocket, QLocalServer
 import engine as e
+import providers
 from engine import json, pathlib, threading
 
 U = ctypes.windll.user32
@@ -81,4 +82,8 @@ class Job(QObject):
                 msg = "Codex 额度暂不可用，请稍后再试"
             if isinstance(ex, FileNotFoundError):
                 msg = "找不到 Codex，请检查安装"
+            if isinstance(ex, providers.ProviderError):
+                msg = str(ex)
+            elif isinstance(self.data.get("_model"), tuple):
+                msg = "API 请求未完成，请检查密钥、模型和网络"
             self.result.emit("", msg)

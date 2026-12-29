@@ -91,7 +91,7 @@ class Orb(QPushButton):
 class Studio(Workspace, QWidget):
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("随手提示 3.0  ·  提示词工作台")
+        self.setWindowTitle("随手提示 3.1  ·  提示词工作台")
         self.resize(
             1140,
             min(864, QApplication.primaryScreen().availableGeometry().height() - 56),
@@ -147,12 +147,13 @@ class Studio(Workspace, QWidget):
         main.addLayout(right, 1)
         bar = line(right)
         label(bar, "提示词工作台", "title")
-        label(bar, "   3.0", "badge")
+        label(bar, "   3.1", "badge")
         bar.addStretch()
         label(bar, "生成模型", "muted")
-        self.model = combo(bar, ["Codex 默认"] + models)
+        self.model = combo(bar, ["Codex 默认", "DeepSeek API", "豆包 API"] + models)
         self.model.setCurrentText(self.opts.get("model", "Codex 默认"))
         self.model.currentTextChanged.connect(self.set_model)
+        self.api_btn = btn(bar, "API 设置", self.api_settings, "soft")
         btn(bar, "明暗", self.theme)
         btn(bar, "收起", self.hide)
         src = card(right, 4)
@@ -176,7 +177,7 @@ class Studio(Workspace, QWidget):
         self.kind = combo(bar, e.rules)
         label(bar, "写给", "muted")
         self.target = combo(bar, e.targets)
-        self.target.setToolTip("调整提示词写法，生成服务仍为 Codex")
+        self.target.setToolTip("调整提示词写法，生成服务在窗口顶部选择")
         label(bar, "版本", "muted")
         self.stylebox = combo(bar, e.styles)
         self.stylebox.setCurrentText(self.project().get("default", "精简"))
@@ -237,7 +238,7 @@ class Studio(Workspace, QWidget):
         self.install()
         self.keys = Keys(self)
         QApplication.instance().installNativeEventFilter(self.keys)
-        self.note("AI 操作会将输入和偏好发给 Codex 并使用额度。离线整理仅在本机运行。")
+        self.note("AI 操作会将输入和偏好发给所选服务并使用额度。离线整理仅在本机运行。")
         if len(self.keys.ok) < 2:
             self.note("部分快捷键已被占用，可从托盘或悬浮球打开。")
         if self.broken:
@@ -391,7 +392,7 @@ class Studio(Workspace, QWidget):
             ("auto", "生成后自动复制当前版本"),
             ("hide", "自动复制成功后收起窗口"),
             ("ball", "显示桌面悬浮球"),
-            ("instant", "划词后替换当前草稿并直接发给 Codex 优化（使用额度）"),
+            ("instant", "划词后替换当前草稿并直接发给所选服务优化（使用额度）"),
             ("history", "在本机保存最近 150 条记录，收藏单独保留"),
         ]:
             checks[k] = add(b, QCheckBox(s))
@@ -679,6 +680,7 @@ class Studio(Workspace, QWidget):
 
     def lock(self, on):
         for w in (
+            self.api_btn,
             self.model,
             self.project_select,
             self.manage,
@@ -740,7 +742,7 @@ class Studio(Workspace, QWidget):
         self.note(
             "正在检查需求完整性…"
             if mode == "check"
-            else "正在连接 Codex，生成中可随时停止…"
+            else "正在连接所选服务，生成中可随时停止…"
         )
         self.job = Job(data)
         self.job.progress.connect(self.progress, Qt.QueuedConnection)
@@ -837,6 +839,26 @@ def main():
     app.installEventFilter(translator)
     app.setQuitOnLastWindowClosed(False)
     app.setStyle("Fusion")
+    if "--self-test" in sys.argv:
+        import tempfile
+        import ssl
+
+        ssl.create_default_context()
+
+        global store
+        with tempfile.TemporaryDirectory() as folder:
+            store = pathlib.Path(folder) / "test.json"
+            w = Studio()
+            w.show()
+            app.processEvents()
+            w.example()
+            w.offline()
+            ok = bool(w.out.toPlainText() and store.exists())
+            for service in ["DeepSeek API", "豆包 API"]:
+                w.model.setCurrentText(service)
+                ok = ok and w.model_id()[0] == service
+            w.finish()
+            sys.exit(0 if ok else 1)
     name = "SuishouPrompt_v2_" + os.environ.get("USERNAME", "local")
     sock = QLocalSocket()
     sock.connectToServer(name)

@@ -10,3 +10,8 @@ library*.json
 *.png
 .vscode/
 .idea/
+build/
+dist/
+*.spec
+*.exe
+*.zip

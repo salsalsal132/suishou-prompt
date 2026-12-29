@@ -1,28 +1,31 @@
-# 随手提示 3.0
+# 随手提示 3.1
 
-一款 Windows 中文提示词助手。把日常说法整理成可编辑、可复制的提示词，也可以先补充需求，再比较原话与优化稿得到的实际回答。
+**不知道怎么跟 AI 说？把你想做的事随手写下来，它会帮你整理成一段能直接复制给 AI 的提示词。**
 
-## 快速开始
+例如你写「我想学卷积，完全零基础，别跳步骤」，它可以帮你补充成「请用大白话解释卷积，先说明每个符号，再用一个小矩阵举例，逐步写出每次乘法和加法，最后解释结果代表什么」。
 
-在 Windows 上安装 Python 3.11 或更新版本，在项目目录运行以下 PowerShell 命令。开发环境使用 Python 3.13。
+## [下载 Windows 64 位版 EXE](https://github.com/salsalsal132/suishou-prompt/releases/latest/download/SuishouPrompt-Windows-x64.exe)
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe .\随手提示.pyw
-```
+[所有版本和校验值](https://github.com/salsalsal132/suishou-prompt/releases) · 下载后双击即可，无需安装 Python。程序未做数字签名，Windows 可能提示发布者未知。请从本仓库下载并核对发布页的 SHA-256。
 
-只使用离线整理时无需登录。AI 功能需要已登录的 Codex，使用本机 codex.exe 的 app-server 接口。可用模型取决于当前账号与客户端版本，建议先用「Codex 默认」。顶部选择实际生成模型，「写给」用于调整面向目标平台的文风。
+1. 输入你想让 AI 做的事。想先试试，点「离线整理」就行，不需要账号。
+2. 想让 AI 帮你改写，在顶部选择生成模型，按下表配置自己的服务。
+3. 点「直接生成」，或者先点「检查需求与追问」补充细节。检查结果后复制粘贴到聊天框。
 
-## 使用方式
+| 生成方式 | 准备工作 |
+| --- | --- |
+| 离线整理 | 使用本机固定模板，不联网、不调用模型。 |
+| DeepSeek API | [获取 API Key](https://platform.deepseek.com/api_keys)，点「API 设置」选择 DeepSeek，粘贴密钥并保存。默认用 `deepseek-flash`，可修改。 |
+| 豆包 API | 在[火山方舟](https://ark.volcengine.com/region:cn-beijing/apikey)申请 API Key，选择豆包，填写已开通的模型 ID 或接入点 ID 和密钥。 |
+| Codex | 在本机安装并登录 Codex，需要可用的 `codex.exe` 和 app-server。优先使用「Codex 默认」。 |
 
-- **直接生成**　填入需求，按 Ctrl + Enter。也可以点「检查需求与追问」查看已知信息、补充关键条件。
-- **三个版本**　切换精简、专业、详细版，在结果下方输入修改意见继续优化。
-- **对比回答**　用同一模型分别回答原话和当前提示词，启动一次会发起两次请求。仅用于文本对比。
-- **模板库**　用 {{课程}} 这样的变量创建可复用的表单。
-- **项目与偏好**　按项目保存历史、背景资料和偏好。通过「记住偏好」记录反馈，提炼后确认才应用。临时聊天上下文由用户主动提供。
-- **桌面操作**　选中其他软件中的可编辑文字，按 Ctrl + Alt + Q 提取。生成后可以确认回填。原窗口或选区变化时请手动复制。回填会使用剪贴板，避免在终端、密码框或敏感页面使用。
-- **退出**　关闭窗口通常会收起到托盘，使用左下角「退出」完全关闭。
+**DeepSeek 和豆包可以独立使用，无需安装 Codex。** 聊天软件的账号不能代替 API Key。联网生成使用自己的额度，可能产生费用。参考 [DeepSeek 接口说明](https://api-docs.deepseek.com/zh-cn/) 和 [火山方舟接口说明](https://docs.volcengine.com/docs/ark/text-generation)。
+
+顶部「生成模型」决定谁来改写。输入区「写给」只调整提示词风格。例如可以让 DeepSeek 帮你写一段给 ChatGPT 的提示词。
+
+![随手提示的工作台示例](workbench.png)
+
+## 常用操作
 
 | 快捷键 | 用途 |
 | --- | --- |
@@ -32,17 +35,27 @@ python -m venv .venv
 | Ctrl + N | 新建 |
 | Esc | 收起窗口 |
 
-## 数据与隐私
+- 选择「生成三个版本」可比较精简、专业和详细稿。「对比回答」会用同一个模型分别回答原话与优化稿，发起两次请求。
+- 在模板库用 `{{课程}}` 这样的变量制作表单。按项目保存背景和偏好，临时聊天内容由你手动提供。
+- 先在其他软件选中可编辑文字，再按划词快捷键。回填前核对目标，选区或窗口变化时请手动粘贴。避免在终端、密码框等敏感页面使用。
+- 关闭窗口通常会收起到托盘。升级前请先从托盘退出旧版。
 
-历史、收藏、模板和设置以明文保存在本机 %LOCALAPPDATA%\SuishouPrompt 目录中，可能包含备份。请勿提交该目录。AI 操作会把相关输入、适用的偏好、项目资料或手动提供的上下文发给 Codex，并使用账号额度。语音输入由 Windows 听写处理。离线整理只使用本机规则。
+## 数据和隐私
 
-## 本地测试
+密钥保存在本机 Windows 凭据管理器，可在「API 设置」移除。也可使用环境变量 `DEEPSEEK_API_KEY` 或 `ARK_API_KEY`，环境变量优先。
 
-在可显示图形界面的 Windows 环境运行。默认采用临时记录和模拟数据。回填测试使用模拟选区，不能保证每个第三方应用都兼容。
+历史、收藏、模板和偏好以明文保存在 `%LOCALAPPDATA%\SuishouPrompt`，可能含备份。请勿分享该目录。联网优化会把相关输入、偏好和附加背景发给所选服务。划词和复制使用系统剪贴板，听写由 Windows 处理。
+
+## 从源码运行
+
+在 Windows x64、Python 3.13 环境中测试。在项目目录打开 PowerShell 运行以下命令。
 
 ```powershell
-.\.venv\Scripts\python.exe test_guard.py
-.\.venv\Scripts\python.exe test_v3.py
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe .\随手提示.pyw
 ```
 
-给 test_v3.py 增加 --real 参数可使用真实 Codex 请求测试回答对比，会消耗额度。
+本地测试可分别运行 `test_providers.py`、`test_guard.py`、`test_v3.py`。默认使用模拟响应和临时记录，跨软件回填兼容性取决于目标应用。给 `test_v3.py` 加 `--real` 会调用 Codex。
+
+打包时在同一环境安装 PyInstaller 并运行 `build.ps1`。生成的程序位于 dist 目录。
